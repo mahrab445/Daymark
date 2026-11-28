@@ -487,5 +487,12 @@
 .modal-actions button{min-height:40px;padding:9px 15px;border-radius:8px;font-weight:700;cursor:pointer}
 .secondary-btn{border:1px solid #48564a;background:#121915;color:#e7ece5}
 .secondary-btn:hover{background:#263329}
+.unlock-modal>p{margin:0 0 12px;font-size:13px}
+.unlock-modal form{gap:8px}
+.unlock-modal form label{margin-top:4px}
+.unlock-modal input{text-align:center;font-size:22px!important;letter-spacing:8px;font-variant-numeric:tabular-nums}
+.unlock-error{margin:0;color:#ffaaa0;font-size:12px;line-height:1.45}
+.unlock-resend{min-height:43px;margin-top:2px;border-radius:8px;font-weight:700;cursor:pointer}
+.unlock-resend:disabled{cursor:default;opacity:.65}
 .danger-btn{border:1px solid #a94f4b;background:#a94f4b;color:#fff}
 .danger-btn:hover{background:#c35b55}

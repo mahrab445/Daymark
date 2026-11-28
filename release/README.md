@@ -16,4 +16,4 @@ Open the repository's **Actions > Build Daymark release**, choose `apk`, `exe`, 
 
 The Android APK is a sideloadable debug build. It is not signed for Play Store publishing. The Windows EXE is unsigned, so Windows may show its normal first-run publisher warning.
 
-The Android app has a Lock button in its bottom navigation. It uses Android's screen-pinning mode; tap Unlock in the same place to leave it. Device-specific navigation gestures or security settings may still let the device owner exit screen pinning. Lock state is restored when Daymark returns to the foreground.
+The Android app has a Lock button beside the dashboard headline. It uses Android's screen-pinning mode. Unlocking requires a one-time code sent to the signed-in account email through Brevo. Configure `BREVO_API_KEY` and a verified `BREVO_SENDER_EMAIL` in the hosted service environment. Codes expire after five minutes, allow five attempts, and can be resent once per minute. Device-specific navigation gestures or security settings may still let the device owner exit screen pinning. Lock state is restored when Daymark returns to the foreground.

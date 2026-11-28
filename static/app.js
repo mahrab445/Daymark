@@ -320,6 +320,14 @@ function initializeAppLock() {
   const button = document.querySelector(".app-lock-toggle");
   const bridge = window.DaymarkAndroid;
   if (!button || !bridge) return;
+  const modal = document.getElementById("unlockModal");
+  const form = document.getElementById("unlockForm");
+  const codeInput = document.getElementById("unlockCode");
+  const message = document.getElementById("unlockMessage");
+  const error = document.getElementById("unlockError");
+  const verifyButton = document.getElementById("verifyUnlock");
+  const resendButton = document.getElementById("resendUnlockCode");
+  let resendTimer = null;
   button.hidden = false;
   const sync = () => {
     const locked = bridge.isLocked();
@@ -330,11 +338,103 @@ function initializeAppLock() {
       ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v1m-4 7v2"/></svg>'
       : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>';
   };
+  const setError = text => {
+    error.textContent = text || "";
+    error.hidden = !text;
+  };
+  const startResendTimer = seconds => {
+    if (resendTimer) window.clearInterval(resendTimer);
+    let remaining = seconds;
+    resendButton.disabled = remaining > 0;
+    const update = () => {
+      resendButton.textContent = remaining > 0 ? `Resend code in ${remaining}s` : "Resend code";
+      resendButton.disabled = remaining > 0;
+      if (remaining <= 0 && resendTimer) {
+        window.clearInterval(resendTimer);
+        resendTimer = null;
+      }
+      remaining -= 1;
+    };
+    update();
+    if (seconds > 0) resendTimer = window.setInterval(update, 1000);
+  };
+  const sendCode = async () => {
+    setError("");
+    resendButton.disabled = true;
+    message.textContent = "Sending a verification code…";
+    try {
+      const response = await fetch(modal.dataset.sendUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" },
+        credentials: "same-origin",
+        body: "{}",
+      });
+      const result = await response.json();
+      if (response.status === 429 && result.already_sent) {
+        message.textContent = `A code is already active for ${result.email_hint}. Enter it below.`;
+        startResendTimer(result.retry_after || 60);
+        codeInput.focus();
+        return;
+      }
+      if (!response.ok) throw new Error(result.error || "Could not send the code.");
+      message.textContent = `We sent a six-digit code to ${result.email_hint}. It expires in 5 minutes.`;
+      startResendTimer(result.retry_after || 60);
+      codeInput.focus();
+    } catch (sendError) {
+      message.textContent = "The code could not be sent.";
+      setError(sendError.message || "Check your connection and try again.");
+      resendButton.textContent = "Try sending again";
+      resendButton.disabled = false;
+    }
+  };
+  const openUnlock = () => {
+    modal.classList.add("show");
+    codeInput.value = "";
+    sendCode();
+  };
+  const closeUnlock = () => {
+    modal.classList.remove("show");
+    setError("");
+  };
+
+  document.getElementById("closeUnlockModal").onclick = closeUnlock;
+  modal.onclick = event => {
+    if (event.target === modal) closeUnlock();
+  };
+  resendButton.onclick = sendCode;
+  form.onsubmit = async event => {
+    event.preventDefault();
+    setError("");
+    verifyButton.disabled = true;
+    verifyButton.textContent = "Verifying…";
+    try {
+      const response = await fetch(modal.dataset.verifyUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" },
+        credentials: "same-origin",
+        body: JSON.stringify({ code: codeInput.value.trim() }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Code verification failed.");
+      bridge.unlock();
+      closeUnlock();
+      window.setTimeout(sync, 120);
+    } catch (verifyError) {
+      setError(verifyError.message || "Code verification failed.");
+      codeInput.select();
+    } finally {
+      verifyButton.disabled = false;
+      verifyButton.textContent = "Verify and unlock";
+    }
+  };
   sync();
   button.onclick = () => {
-    if (bridge.isLocked()) bridge.unlock();
-    else bridge.lock();
-    window.setTimeout(sync, 120);
+    if (bridge.isLocked()) {
+      openUnlock();
+    } else {
+      bridge.lock();
+      window.setTimeout(sync, 120);
+    }
   };
 }
 

@@ -16,3 +16,9 @@ services:
         value: daily_routine_tracker
       - key: SECRET_KEY
         generateValue: true
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_SENDER_EMAIL
+        sync: false
+      - key: BREVO_SENDER_NAME
+        value: Daymark

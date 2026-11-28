@@ -152,6 +152,22 @@
     </div>
   </div>
 </div>
+
+<div class="modal-backdrop" id="unlockModal" role="dialog" aria-modal="true" aria-labelledby="unlockModalTitle" aria-describedby="unlockMessage" data-send-url="{{ url_for('send_unlock_code') }}" data-verify-url="{{ url_for('verify_unlock_code') }}">
+  <div class="edit-modal unlock-modal">
+    <button class="modal-close" id="closeUnlockModal" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <span class="eyebrow">SECURE UNLOCK</span>
+    <h3 id="unlockModalTitle">Check your email</h3>
+    <p class="muted" id="unlockMessage" aria-live="polite">Sending a verification code…</p>
+    <form id="unlockForm">
+      <label for="unlockCode">Six-digit verification code</label>
+      <input id="unlockCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required>
+      <p class="unlock-error" id="unlockError" role="alert" hidden></p>
+      <button class="primary-btn full-btn" id="verifyUnlock" type="submit">Verify and unlock</button>
+      <button class="secondary-btn full-btn unlock-resend" id="resendUnlockCode" type="button" disabled>Resend code</button>
+    </form>
+  </div>
+</div>
 {% endblock %}
 
 
