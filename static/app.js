@@ -91,7 +91,7 @@ function initializeDashboard() {
   });
 
   document.querySelectorAll('.app-shell form[method="POST"]').forEach(form => {
-    if (form.classList.contains("delete-form") || form.classList.contains("toggle-form")) return;
+    if (form.classList.contains("delete-form") || form.classList.contains("toggle-form") || form.classList.contains("app-confirm-form")) return;
     form.addEventListener("submit", event => {
       event.preventDefault();
       const submitter = event.submitter;
@@ -99,6 +99,47 @@ function initializeDashboard() {
       pageTransition(form.action, { method: "POST", body: new FormData(form, submitter) });
     });
   });
+
+  const appConfirmModal = document.getElementById("appConfirmModal");
+  if (appConfirmModal) {
+    let pendingAction = null;
+    const confirmTitle = document.getElementById("appConfirmTitle");
+    const confirmMessage = document.getElementById("appConfirmMessage");
+    const confirmAction = document.getElementById("confirmAppAction");
+    const closeAppConfirm = () => {
+      appConfirmModal.classList.remove("show");
+      pendingAction = null;
+    };
+
+    document.querySelectorAll(".app-confirm-form").forEach(form => {
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        pendingAction = form;
+        confirmTitle.textContent = form.dataset.confirmTitle || "Confirm this action?";
+        confirmMessage.textContent = form.dataset.confirmMessage || "Are you sure you want to continue?";
+        confirmAction.textContent = form.dataset.confirmAction || "Confirm";
+        confirmAction.classList.toggle("danger-btn", form.dataset.confirmAction === "Delete");
+        appConfirmModal.classList.add("show");
+        confirmAction.focus();
+      });
+    });
+
+    document.getElementById("cancelAppConfirm").addEventListener("click", closeAppConfirm);
+    confirmAction.addEventListener("click", () => {
+      if (!pendingAction) return;
+      const form = pendingAction;
+      const actionUrl = form.action;
+      pendingAction = null;
+      appConfirmModal.classList.remove("show");
+      pageTransition(actionUrl, { method: "POST", body: new FormData(form) });
+    });
+    appConfirmModal.addEventListener("click", event => {
+      if (event.target === appConfirmModal) closeAppConfirm();
+    });
+    appConfirmModal.addEventListener("keydown", event => {
+      if (event.key === "Escape") closeAppConfirm();
+    });
+  }
 
   const modal = document.getElementById("editModal");
   const editForm = document.getElementById("editForm");
@@ -115,6 +156,26 @@ function initializeDashboard() {
       editTitle.focus();
     });
   });
+
+  const syllabusEditModal = document.getElementById("syllabusEditModal");
+  const syllabusEditForm = document.getElementById("syllabusEditForm");
+  document.querySelectorAll(".syllabus-edit-btn").forEach(button => {
+    button.addEventListener("click", () => {
+      document.getElementById("editSyllabusSubject").value = button.dataset.subject || "";
+      document.getElementById("editSyllabusTopic").value = button.dataset.topic || "";
+      document.getElementById("editSyllabusNote").value = button.dataset.note || "";
+      syllabusEditForm.action = `/syllabus/edit/${button.dataset.id}`;
+      syllabusEditModal.classList.add("show");
+      document.getElementById("editSyllabusTopic").focus();
+    });
+  });
+  const closeSyllabusEdit = document.getElementById("closeSyllabusEdit");
+  if (closeSyllabusEdit) closeSyllabusEdit.addEventListener("click", () => syllabusEditModal.classList.remove("show"));
+  if (syllabusEditModal) {
+    syllabusEditModal.addEventListener("click", event => {
+      if (event.target === syllabusEditModal) syllabusEditModal.classList.remove("show");
+    });
+  }
 
   if (closeModal) closeModal.addEventListener("click", () => modal.classList.remove("show"));
   if (modal) {

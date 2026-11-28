@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Create account · Daymark{% endblock %}
+{% block title %}Create account | Daymark{% endblock %}
 {% block content %}
 <main class="auth-shell">
   <section class="auth-panel">
@@ -16,7 +16,7 @@
       <input type="email" name="email" placeholder="you@example.com" required>
       <label>Password <small>(at least 6 characters)</small></label>
       <input type="password" name="password" minlength="6" placeholder="Create a password" required>
-      <button class="primary-btn full-btn" type="submit">Create account <span>→</span></button>
+      <button class="primary-btn full-btn" type="submit">Create account</button>
     </form>
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% for category, message in messages %}<p class="flash {{ category }}">{{ message }}</p>{% endfor %}
@@ -32,7 +32,7 @@
       <div class="mini-line"><span></span><span></span><span></span><span></span><span></span><i></i></div>
       <small>YOUR ROUTINE, YOUR PACE</small>
     </div>
-    <div class="aside-bottom">DAYMARK <span>•</span> DAILY ROUTINE TRACKER</div>
+    <div class="aside-bottom">DAYMARK DAILY ROUTINE TRACKER</div>
   </aside>
 </main>
 {% endblock %}

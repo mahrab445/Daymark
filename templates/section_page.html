@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ page_title }} · Daymark{% endblock %}
+{% block title %}{{ page_title }} | Daymark{% endblock %}
 {% block content %}
 <div class="app-shell">
   {% include "_app_sidebar.html" %}
@@ -11,11 +11,138 @@
         <div class="profile profile-top"><span class="profile-identity"><span class="avatar">{{ current_user.username[:1]|upper }}{% if photo_url %}<img src="{{ photo_url }}" alt="" referrerpolicy="no-referrer">{% endif %}</span><span class="profile-text"><strong>{{ current_user.username }}</strong></span></span></div>
       </div>
     </header>
-    <section class="section-placeholder">
-      <span class="eyebrow">{{ page_title|upper }}</span>
-      <h2>{{ page_title }}</h2>
-      <p>Ei section-er ki ki feature lagbe, tumi bolle ami add korbo.</p>
+    {% if active_page == 'syllabus' %}
+    <section class="syllabus-layout">
+      <div class="syllabus-list-panel">
+        <div class="section-heading"><div><span class="eyebrow">SUBJECTS & TOPICS</span><h3>My Syllabus</h3></div><span class="task-count">{{ subjects|length }} {% if subjects|length == 1 %}subject{% else %}subjects{% endif %}</span></div>
+        {% if subjects %}
+          {% for subject in subjects %}
+          <section class="subject-card">
+            <header class="subject-heading"><div class="subject-title"><span class="syllabus-kind subject-kind">SUBJECT</span><h4>{{ subject.name }}</h4></div><span class="subject-topic-count">{{ subject.topics|length }} {% if subject.topics|length == 1 %}topic{% else %}topics{% endif %}</span></header>
+            <div class="subject-topics">
+              {% for entry in subject.topics %}
+              <article class="syllabus-topic">
+                <div class="syllabus-topic-copy"><strong>{{ entry.topic }}</strong>{% if entry.note %}<p>{{ entry.note }}</p>{% endif %}</div>
+                <div class="syllabus-topic-actions">
+                  <button class="icon-btn syllabus-edit-btn" type="button" data-id="{{ entry._id }}" data-subject="{{ entry.subject|e }}" data-topic="{{ entry.topic|e }}" data-note="{{ entry.note|e }}" title="Edit topic" aria-label="Edit {{ entry.topic }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.5-1 11-11a2.1 2.1 0 0 0-3-3l-11 11L4 20Z"/></svg></button>
+                  <form method="POST" class="app-confirm-form" data-confirm-title="Delete this topic?" data-confirm-message="This topic will be removed from your syllabus." data-confirm-action="Delete" action="{{ url_for('delete_syllabus_entry', entry_id=entry._id) }}"><button class="icon-btn delete-btn" type="submit" title="Delete topic" aria-label="Delete {{ entry.topic }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg></button></form>
+                </div>
+              </article>
+              {% endfor %}
+            </div>
+          </section>
+          {% endfor %}
+        {% else %}
+          <div class="empty-state syllabus-empty"><div class="empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 1 4 17.5zM4 16h16M8 6h8"/></svg></div><strong>No syllabus topics yet</strong><p>Add a subject and its first topic.</p></div>
+        {% endif %}
+      </div>
+      <aside class="add-panel syllabus-add-panel">
+        <span class="eyebrow">KEEP IT ORGANIZED</span><h3>Add a topic</h3><p class="muted">Topics with the same subject are grouped together.</p>
+        <form method="POST" action="{{ url_for('add_syllabus_entry') }}" class="add-form">
+          <label for="syllabusSubject">Subject</label><input id="syllabusSubject" name="subject" maxlength="100" placeholder="e.g. Computer Networks" list="syllabusSubjects" required>
+          <datalist id="syllabusSubjects">{% for subject in subjects %}<option value="{{ subject.name }}">{% endfor %}</datalist>
+          <label for="syllabusTopic">Topic</label><input id="syllabusTopic" name="topic" maxlength="160" placeholder="e.g. Network Layer" required>
+          <label for="syllabusNote">Note <span class="optional">OPTIONAL</span></label><textarea id="syllabusNote" name="note" rows="3" maxlength="1000" placeholder="Add a reminder or detail..."></textarea>
+          <button class="primary-btn full-btn" type="submit">Add topic <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></button>
+        </form>
+      </aside>
     </section>
+    <div class="modal-backdrop" id="syllabusEditModal" role="dialog" aria-modal="true" aria-labelledby="syllabusEditTitle">
+      <div class="edit-modal"><button class="modal-close" id="closeSyllabusEdit" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><span class="eyebrow">EDIT SYLLABUS</span><h3 id="syllabusEditTitle">Edit topic</h3>
+        <form method="POST" id="syllabusEditForm"><label for="editSyllabusSubject">Subject</label><input id="editSyllabusSubject" name="subject" maxlength="100" required><label for="editSyllabusTopic">Topic</label><input id="editSyllabusTopic" name="topic" maxlength="160" required><label for="editSyllabusNote">Note <span class="optional">OPTIONAL</span></label><textarea id="editSyllabusNote" name="note" rows="3" maxlength="1000"></textarea><button class="primary-btn full-btn" type="submit">Save changes</button></form>
+      </div>
+    </div>
+    {% elif active_page == 'money' %}
+    <section class="money-page">
+      <div class="section-heading money-heading"><div><span class="eyebrow">YOUR MONEY</span><h3>Manage your taka</h3></div></div>
+      <nav class="task-categories money-tabs" aria-label="Money sections">
+        <a href="{{ url_for('money', section='expenses', date=money_date) }}" class="category-tab {% if active_money_section == 'expenses' %}active{% endif %}" {% if active_money_section == 'expenses' %}aria-current="page"{% endif %}>Daily expenses <span>{{ expense_count }}</span></a>
+        <a href="{{ url_for('money', section='savings') }}" class="category-tab {% if active_money_section == 'savings' %}active{% endif %}" {% if active_money_section == 'savings' %}aria-current="page"{% endif %}>My savings <span>{{ savings_count }}</span></a>
+        <a href="{{ url_for('money', section='loans') }}" class="category-tab {% if active_money_section == 'loans' %}active{% endif %}" {% if active_money_section == 'loans' %}aria-current="page"{% endif %}>Loan <span>{{ loan_count }}</span></a>
+      </nav>
+
+      {% if active_money_section == 'expenses' %}
+      <section class="task-layout money-task-layout" id="daily-expenses">
+        <div class="task-section">
+          <div class="section-heading"><div><span class="eyebrow">SPENDING</span><h3>Daily expenses</h3></div><strong class="money-section-total">৳{{ '{:,.2f}'.format(expense_total) }}</strong></div>
+          <form method="GET" action="{{ url_for('money') }}" class="money-date-filter"><input type="hidden" name="section" value="expenses"><label for="expenseDate">Date</label><input id="expenseDate" type="date" name="date" value="{{ money_date }}" max="{{ today }}"><button class="secondary-btn" type="submit">View</button></form>
+          <div class="task-list money-list" id="money-list">
+            {% for item in expenses %}<article class="task-row money-row"><div class="task-info"><strong>{{ item.title }}</strong><small>{{ item.date }}</small></div><strong class="money-row-amount">৳{{ '{:,.2f}'.format(item.amount) }}</strong><form method="POST" class="app-confirm-form" data-confirm-title="Delete this expense?" data-confirm-message="This expense entry will be removed." data-confirm-action="Delete" action="{{ url_for('delete_money_record', entry_id=item._id, section='expenses', date=money_date) }}"><button class="icon-btn delete-btn" type="submit" title="Delete expense" aria-label="Delete {{ item.title }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg></button></form></article>
+            {% else %}<div class="empty-state"><strong>No expenses for this day</strong><p>Add the day's first expense.</p></div>{% endfor %}
+          </div>
+        </div>
+        <aside class="add-panel money-add-panel"><span class="eyebrow">ADD TO DAILY EXPENSES</span><h3>Add an expense</h3><p class="muted">Keep track of what you spend each day.</p>
+          <form method="POST" action="{{ url_for('add_money_expense') }}" class="add-form"><input type="hidden" name="date" value="{{ money_date }}"><label for="expenseTitle">Expense name</label><input id="expenseTitle" name="title" maxlength="120" placeholder="e.g. Lunch" required><label for="expenseAmount">Amount (৳)</label><input id="expenseAmount" name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required><button class="primary-btn full-btn" type="submit">Add expense</button></form>
+        </aside>
+      </section>
+      {% elif active_money_section == 'savings' %}
+      <section class="task-layout money-task-layout" id="savings">
+        <div class="task-section"><div class="money-balance-strip"><span><span class="eyebrow">TOTAL SAVED</span><strong>৳{{ '{:,.2f}'.format(savings_amount) }}</strong></span></div><div class="section-heading"><div><span class="eyebrow">SAVINGS HISTORY</span><h3>My savings</h3></div><span class="task-count">{{ savings_count }} added</span></div>
+          <div class="task-list money-list" id="money-list">
+            {% for item in savings_entries %}<article class="task-row money-row"><div class="task-info"><strong>{{ item.title }}</strong><small>{{ item.created_at.strftime('%d/%m/%Y') }}</small></div><strong class="money-row-amount">+ ৳{{ '{:,.2f}'.format(item.amount) }}</strong><form method="POST" class="app-confirm-form" data-confirm-title="Remove this saving?" data-confirm-message="This amount will be deducted from your saved total." data-confirm-action="Delete" action="{{ url_for('delete_money_record', entry_id=item._id, section='savings') }}"><button class="icon-btn delete-btn" type="submit" title="Delete saving" aria-label="Delete saving entry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg></button></form></article>
+            {% else %}<div class="empty-state"><strong>No savings added yet</strong><p>Add money to start tracking your savings.</p></div>{% endfor %}
+          </div>
+        </div>
+        <aside class="add-panel money-add-panel"><span class="eyebrow">ADD TO SAVINGS</span><h3>Add savings</h3><p class="muted">Record money you have put aside.</p>
+          <form method="POST" action="{{ url_for('update_savings') }}" class="add-form"><label for="savingTitle">Source or note <span class="optional">OPTIONAL</span></label><input id="savingTitle" name="title" maxlength="120" placeholder="e.g. Monthly savings"><label for="savingAmount">Amount (৳)</label><input id="savingAmount" name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required><button class="primary-btn full-btn" type="submit">Add to savings</button></form>
+        </aside>
+      </section>
+      {% else %}
+      <section class="task-layout money-task-layout" id="loans">
+        <div class="task-section"><div class="section-heading"><div><span class="eyebrow">MONEY TO REPAY</span><h3>Loans to pay back</h3></div><strong class="money-section-total">৳{{ '{:,.2f}'.format(loan_total) }}</strong></div>
+          <div class="task-list money-list" id="money-list">
+            {% for loan in loans %}<article class="task-row money-row"><div class="task-info"><strong>{{ loan.person }}</strong>{% if loan.note %}<small>{{ loan.note }}</small>{% endif %}</div><strong class="money-row-amount">৳{{ '{:,.2f}'.format(loan.amount) }}</strong><form method="POST" class="app-confirm-form" data-confirm-title="Confirm loan payment?" data-confirm-message="Mark this loan as paid? It will be removed from your outstanding loans." data-confirm-action="Pay" action="{{ url_for('mark_money_loan_paid', entry_id=loan._id) }}"><button class="money-paid-btn" type="submit">Pay</button></form></article>
+            {% else %}<div class="empty-state"><strong>No outstanding loans</strong><p>Add a loan you need to pay back.</p></div>{% endfor %}
+          </div>
+        </div>
+        <aside class="add-panel money-add-panel"><span class="eyebrow">ADD TO LOANS</span><h3>Add a loan</h3><p class="muted">Record money you owe to someone.</p>
+          <form method="POST" action="{{ url_for('add_money_loan') }}" class="add-form"><label for="loanPerson">Person's name</label><input id="loanPerson" name="person" maxlength="100" placeholder="Who did you borrow from?" required><label for="loanAmount">Loan amount (৳)</label><input id="loanAmount" name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required><label for="loanNote">Short note <span class="optional">OPTIONAL</span></label><textarea id="loanNote" name="note" rows="3" maxlength="240" placeholder="Add a short note..."></textarea><button class="primary-btn full-btn" type="submit">Add loan</button></form>
+        </aside>
+      </section>
+      {% endif %}
+    {% elif active_page == 'calendar' %}
+    <section class="calendar-page">
+      <div class="section-heading calendar-page-heading"><div><span class="eyebrow">YOUR MONTH AT A GLANCE</span><h3>Calendar</h3></div><a class="calendar-routine-link" href="{{ url_for('dashboard', date=selected_calendar_day.isoformat()) }}">Open My Routine</a></div>
+      <div class="calendar-workspace">
+        <section class="calendar-card">
+          <header class="calendar-month-header">
+            <div><span class="eyebrow">PLAN YOUR DAYS</span><h2>{{ calendar_month_label }}</h2></div>
+            <nav class="calendar-month-nav" aria-label="Change month">
+              <a class="calendar-today-link" href="{{ url_for('calendar_page', month=current_day.strftime('%Y-%m'), date=current_day.isoformat()) }}">Today</a>
+              <a href="{{ url_for('calendar_page', month=previous_calendar_month.strftime('%Y-%m'), date=previous_calendar_month.isoformat()) }}" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+              <a href="{{ url_for('calendar_page', month=next_calendar_month.strftime('%Y-%m'), date=next_calendar_month.isoformat()) }}" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
+            </nav>
+          </header>
+          <div class="calendar-weekdays" aria-hidden="true">{% for weekday in ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] %}<span>{{ weekday }}</span>{% endfor %}</div>
+          <div class="calendar-grid">
+            {% for week in calendar_weeks %}{% for day in week %}
+            {% set day_key = day.isoformat() %}
+            <a class="calendar-day {% if day.month != calendar_month.month %}outside-month{% endif %} {% if day_key == current_day.isoformat() %}today{% endif %} {% if day_key == selected_calendar_day.isoformat() %}selected{% endif %}" href="{{ url_for('calendar_page', month=day.strftime('%Y-%m'), date=day_key) }}" aria-label="{{ day.strftime('%A, %d %B %Y') }}{% if calendar_task_counts.get(day_key) %}, {{ calendar_task_counts.get(day_key) }} tasks{% endif %}">
+              <span class="calendar-day-number">{{ day.day }}</span>
+              {% if calendar_task_counts.get(day_key) %}<span class="calendar-day-count">{{ calendar_task_counts.get(day_key) }} <small>{% if calendar_task_counts.get(day_key) == 1 %}task{% else %}tasks{% endif %}</small></span>{% endif %}
+            </a>
+            {% endfor %}{% endfor %}
+          </div>
+          <footer class="calendar-legend"><span><i class="legend-today"></i>Today</span><span><i class="legend-planned"></i>Has planned tasks</span></footer>
+        </section>
+        <aside class="calendar-day-panel">
+          <span class="eyebrow">SELECTED DAY</span><h3>{{ selected_calendar_day.strftime('%A') }}</h3><p class="calendar-selected-date">{{ selected_calendar_day.strftime('%d %B %Y') }}</p>
+          <div class="calendar-day-task-list">
+            {% for task in selected_calendar_tasks %}<article class="calendar-event"><span class="calendar-event-dot"></span><div><strong>{{ task.title }}</strong>{% if task.display_task_time %}<small>{{ task.display_task_time }} Dhaka</small>{% endif %}<small class="calendar-event-category">{{ task.get('category', 'Daily Routine') }}</small></div></article>
+            {% else %}<div class="calendar-no-events"><span class="calendar-empty-mark" aria-hidden="true"></span><strong>No tasks planned</strong><p>Nothing scheduled for this day yet.</p></div>{% endfor %}
+          </div>
+          <a class="calendar-open-day" href="{{ url_for('dashboard', date=selected_calendar_day.isoformat()) }}">View this day in My Routine</a>
+        </aside>
+      </div>
+    </section>
+    {% else %}
+    <section class="section-placeholder"><span class="eyebrow">{{ page_title|upper }}</span><h2>{{ page_title }}</h2><p>Ei section-er ki ki feature lagbe, tumi bolle ami add korbo.</p></section>
+    {% endif %}
+    {% if active_page in ['money', 'syllabus'] %}
+    <div class="modal-backdrop money-confirm-backdrop" id="appConfirmModal" role="dialog" aria-modal="true" aria-labelledby="appConfirmTitle" aria-describedby="appConfirmMessage">
+      <div class="edit-modal money-confirm-modal"><span class="eyebrow">CONFIRM ACTION</span><h3 id="appConfirmTitle">Are you sure?</h3><p id="appConfirmMessage" class="muted">Confirm this action.</p><div class="modal-actions"><button type="button" class="secondary-btn" id="cancelAppConfirm">Cancel</button><button type="button" class="money-confirm-action" id="confirmAppAction">Confirm</button></div></div>
+    </div>
+    {% endif %}
   </main>
 </div>
 {% endblock %}
