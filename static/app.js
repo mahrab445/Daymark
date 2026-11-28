@@ -1,14 +1,68 @@
-document.addEventListener("DOMContentLoaded", () => {
+const pageTransition = async (url, options = {}, push = true) => {
+  const shell = document.querySelector(".app-shell");
+  if (!shell) {
+    window.location.assign(url);
+    return;
+  }
+
+  shell.classList.add("is-transitioning");
+  try {
+    const response = await fetch(url, {
+      ...options,
+      headers: { "X-Requested-With": "fetch", ...(options.headers || {}) },
+      credentials: "same-origin",
+    });
+    if (!response.ok || !response.url.startsWith(window.location.origin)) throw new Error("Page request failed");
+    const html = await response.text();
+    const nextDocument = new DOMParser().parseFromString(html, "text/html");
+    const nextShell = nextDocument.querySelector(".app-shell");
+    if (!nextShell) {
+      window.location.assign(response.url);
+      return;
+    }
+
+    nextShell.classList.add("is-transitioning");
+    shell.replaceWith(nextShell);
+    document.querySelectorAll("#editModal, #deleteModal").forEach(element => element.remove());
+    nextDocument.querySelectorAll("#editModal, #deleteModal").forEach(element => document.body.append(element));
+    document.title = nextDocument.title;
+    if (push && response.url !== window.location.href) history.pushState({}, "", response.url);
+    initializeDashboard();
+    requestAnimationFrame(() => nextShell.classList.remove("is-transitioning"));
+  } catch {
+    window.location.assign(url);
+  }
+};
+
+function initializeDashboard() {
   const datePicker = document.getElementById("datePicker");
   if (datePicker) {
     datePicker.addEventListener("change", () => {
       if (datePicker.value) {
         const nextUrl = new URL(window.location.href);
         nextUrl.searchParams.set("date", datePicker.value);
-        window.location.href = nextUrl.toString();
+        pageTransition(nextUrl.toString());
       }
     });
   }
+
+  document.querySelectorAll(".category-tab, .dashboard-brand").forEach(link => {
+    link.addEventListener("click", event => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      pageTransition(link.href);
+    });
+  });
+
+  document.querySelectorAll('.app-shell form[method="POST"]').forEach(form => {
+    if (form.classList.contains("delete-form")) return;
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const submitter = event.submitter;
+      if (submitter) submitter.disabled = true;
+      pageTransition(form.action, { method: "POST", body: new FormData(form, submitter) });
+    });
+  });
 
   const modal = document.getElementById("editModal");
   const editForm = document.getElementById("editForm");
@@ -116,7 +170,7 @@ document.addEventListener("DOMContentLoaded", () => {
       profileAvatarInitial.textContent = name ? name[0].toUpperCase() : "?";
     });
   }
-});
+
   const dhakaClock = document.getElementById("dhakaClock");
   if (dhakaClock) {
     const updateDhakaClock = () => {
@@ -130,4 +184,8 @@ document.addEventListener("DOMContentLoaded", () => {
     updateDhakaClock();
     window.setInterval(updateDhakaClock, 1000);
   }
+}
+
+document.addEventListener("DOMContentLoaded", initializeDashboard);
+window.addEventListener("popstate", () => pageTransition(window.location.href, {}, false));
 
