@@ -66,7 +66,7 @@
           {% for task in tasks %}
           <article class="task-row {% if task.completed %}is-complete{% endif %}">
             {% if can_toggle_tasks %}
-            <form method="POST" action="{{ url_for('toggle_task', task_id=task._id) }}">
+            <form method="POST" class="toggle-form" action="{{ url_for('toggle_task', task_id=task._id) }}">
               <input type="hidden" name="task_date" value="{{ selected_date }}">
               <input type="hidden" name="category" value="{{ selected_category }}">
               <button class="check-btn {% if task.completed %}checked{% endif %}" type="submit" aria-label="Toggle task">{% if task.completed %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>{% endif %}</button>

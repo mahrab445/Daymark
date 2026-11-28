@@ -34,6 +34,7 @@ const pageTransition = async (url, options = {}, push = true) => {
   }
 };
 
+let dhakaClockInterval = null;
 function initializeDashboard() {
   const datePicker = document.getElementById("datePicker");
   if (datePicker) {
@@ -54,8 +55,46 @@ function initializeDashboard() {
     });
   });
 
+  document.querySelectorAll(".toggle-form").forEach(form => {
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const button = form.querySelector(".check-btn");
+      const row = form.closest(".task-row");
+      if (!button || !row || button.disabled) return;
+
+      const wasChecked = button.classList.contains("checked");
+      const setChecked = checked => {
+        button.classList.toggle("checked", checked);
+        row.classList.toggle("is-complete", checked);
+        button.innerHTML = checked ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>' : "";
+        button.setAttribute("aria-label", checked ? "Mark task incomplete" : "Mark task complete");
+      };
+
+      setChecked(!wasChecked);
+      button.disabled = true;
+      try {
+        const response = await fetch(form.action, {
+          method: "POST",
+          body: new FormData(form),
+          headers: { "X-Requested-With": "fetch" },
+          credentials: "same-origin",
+        });
+        if (!response.ok || !response.url.startsWith(window.location.origin)) throw new Error("Task update failed");
+        const html = await response.text();
+        const updatedDocument = new DOMParser().parseFromString(html, "text/html");
+        const updatedStats = updatedDocument.querySelector(".stats-grid");
+        const currentStats = document.querySelector(".stats-grid");
+        if (updatedStats && currentStats) currentStats.replaceWith(updatedStats);
+      } catch {
+        setChecked(wasChecked);
+      } finally {
+        button.disabled = false;
+      }
+    });
+  });
+
   document.querySelectorAll('.app-shell form[method="POST"]').forEach(form => {
-    if (form.classList.contains("delete-form")) return;
+    if (form.classList.contains("delete-form") || form.classList.contains("toggle-form")) return;
     form.addEventListener("submit", event => {
       event.preventDefault();
       const submitter = event.submitter;
@@ -172,6 +211,7 @@ function initializeDashboard() {
   }
 
   const dhakaClock = document.getElementById("dhakaClock");
+  if (dhakaClockInterval) window.clearInterval(dhakaClockInterval);
   if (dhakaClock) {
     const updateDhakaClock = () => {
       dhakaClock.textContent = new Intl.DateTimeFormat("en-US", {
@@ -182,7 +222,7 @@ function initializeDashboard() {
       }).format(new Date());
     };
     updateDhakaClock();
-    window.setInterval(updateDhakaClock, 1000);
+    dhakaClockInterval = window.setInterval(updateDhakaClock, 1000);
   }
 }
 

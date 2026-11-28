@@ -282,7 +282,9 @@
 @media(max-width:650px){.task-categories{gap:6px;margin-bottom:8px}.category-tab{padding:7px 9px;font-size:11px}.task-category-label{font-size:9px!important}}
 .delete-modal p{margin:0 0 20px;font-size:14px}
 .app-shell{transition:opacity .18s ease,transform .18s ease}
-.app-shell.is-transitioning{opacity:.35;transform:translateY(4px);pointer-events:none}
+.app-shell.is-transitioning{opacity:.92;pointer-events:none}
+.toggle-form .check-btn{transition:background-color .12s ease,border-color .12s ease,transform .12s ease}
+.toggle-form .check-btn:active{transform:scale(.92)}
 .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
 .modal-actions button{min-height:40px;padding:9px 15px;border-radius:8px;font-weight:700;cursor:pointer}
 .secondary-btn{border:1px solid #48564a;background:#121915;color:#e7ece5}
