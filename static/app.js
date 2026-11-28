@@ -327,13 +327,21 @@ function initializeAppLock() {
   const error = document.getElementById("unlockError");
   const verifyButton = document.getElementById("verifyUnlock");
   const resendButton = document.getElementById("resendUnlockCode");
+  const modeModal = document.getElementById("lockModeModal");
+  const timerFields = document.getElementById("lockTimerFields");
+  const timerError = document.getElementById("lockTimerError");
+  const modeStatus = document.getElementById("lockModeStatus");
+  const timerHours = document.getElementById("lockTimerHours");
+  const timerMinutes = document.getElementById("lockTimerMinutes");
   let resendTimer = null;
+  let lockStatusTimer = null;
   button.hidden = false;
   const sync = () => {
     const locked = bridge.isLocked();
+    const mode = locked ? bridge.getLockMode() : "free";
     button.setAttribute("aria-pressed", String(locked));
-    button.setAttribute("aria-label", locked ? "Unlock app" : "Lock app");
-    button.title = locked ? "Unlock app" : "Lock app";
+    button.setAttribute("aria-label", locked ? `${mode} lock active` : "Choose app lock mode");
+    button.title = locked ? `${mode} lock active` : "Choose app lock mode";
     button.innerHTML = locked
       ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v1m-4 7v2"/></svg>'
       : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>';
@@ -396,6 +404,24 @@ function initializeAppLock() {
     modal.classList.remove("show");
     setError("");
   };
+  const closeModePicker = () => {
+    modeModal.classList.remove("show");
+    if (lockStatusTimer) window.clearInterval(lockStatusTimer);
+    lockStatusTimer = null;
+  };
+  const showModePicker = () => {
+    timerFields.hidden = true;
+    timerError.hidden = true;
+    modeStatus.hidden = true;
+    modeModal.querySelectorAll("[data-lock-mode]").forEach(option => { option.hidden = false; });
+    modeModal.querySelector("#lockModeTitle").textContent = "Choose a lock mode";
+    modeModal.classList.add("show");
+  };
+  const lockWithMode = mode => {
+    bridge.lock(mode, 0);
+    closeModePicker();
+    window.setTimeout(sync, 120);
+  };
 
   document.getElementById("closeUnlockModal").onclick = closeUnlock;
   modal.onclick = event => {
@@ -427,14 +453,55 @@ function initializeAppLock() {
       verifyButton.textContent = "Verify and unlock";
     }
   };
+  document.getElementById("closeLockModeModal").onclick = closeModePicker;
+  modeModal.onclick = event => { if (event.target === modeModal) closeModePicker(); };
+  modeModal.querySelectorAll("[data-lock-mode]").forEach(option => {
+    option.onclick = () => {
+      const mode = option.dataset.lockMode;
+      if (mode === "timer") {
+        timerFields.hidden = false;
+        timerError.hidden = true;
+        timerHours.focus();
+      } else {
+        lockWithMode(mode);
+      }
+    };
+  });
+  document.getElementById("startTimerLock").onclick = () => {
+    const hours = Math.max(0, Math.min(168, Number.parseInt(timerHours.value, 10) || 0));
+    const minutes = Math.max(0, Math.min(59, Number.parseInt(timerMinutes.value, 10) || 0));
+    const seconds = Math.min(604800, hours * 3600 + minutes * 60);
+    if (seconds < 60) { timerError.hidden = false; return; }
+    bridge.lock("timer", seconds);
+    closeModePicker();
+    window.setTimeout(sync, 120);
+  };
+  window.addEventListener("daymark-lock-state-changed", sync);
   sync();
   button.onclick = () => {
-    if (bridge.isLocked()) {
+    if (!bridge.isLocked()) { showModePicker(); return; }
+    const mode = bridge.getLockMode();
+    if (mode === "free") { bridge.unlock(); window.setTimeout(sync, 120); return; }
+    showModePicker();
+    modeModal.querySelectorAll("[data-lock-mode]").forEach(option => { option.hidden = true; });
+    timerFields.hidden = true;
+    modeStatus.hidden = false;
+    modeModal.querySelector("#lockModeTitle").textContent = mode === "otp" ? "Unlock with email code" : "Timer lock is active";
+    if (mode === "otp") {
+      closeModePicker();
       openUnlock();
-    } else {
-      bridge.lock();
-      window.setTimeout(sync, 120);
+      return;
     }
+    const updateTimerStatus = () => {
+      const remainingMs = Math.max(0, bridge.getUnlockAt() - Date.now());
+      if (!bridge.isLocked() || remainingMs <= 0) { closeModePicker(); sync(); return; }
+      const totalMinutes = Math.ceil(remainingMs / 60000);
+      const hours = Math.floor(totalMinutes / 60);
+      const minutes = totalMinutes % 60;
+      modeStatus.textContent = `This app will unlock automatically in ${hours ? `${hours}h ` : ""}${minutes}m.`;
+    };
+    updateTimerStatus();
+    lockStatusTimer = window.setInterval(updateTimerStatus, 1000);
   };
 }
 

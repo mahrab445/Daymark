@@ -168,6 +168,26 @@
     </form>
   </div>
 </div>
+
+<div class="modal-backdrop" id="lockModeModal" role="dialog" aria-modal="true" aria-labelledby="lockModeTitle">
+  <div class="edit-modal lock-mode-modal">
+    <button class="modal-close" id="closeLockModeModal" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <span class="eyebrow">ANDROID APP LOCK</span>
+    <h3 id="lockModeTitle">Choose a lock mode</h3>
+    <div class="lock-mode-options">
+      <button class="lock-mode-option" type="button" data-lock-mode="free"><strong>Free lock</strong><span>Unlock whenever you want.</span></button>
+      <button class="lock-mode-option" type="button" data-lock-mode="timer"><strong>Timer lock</strong><span>Unlock automatically after the time you choose.</span></button>
+      <button class="lock-mode-option" type="button" data-lock-mode="otp"><strong>Email OTP lock</strong><span>Unlock with a code sent to your account email.</span></button>
+    </div>
+    <div class="lock-timer-fields" id="lockTimerFields" hidden>
+      <label for="lockTimerHours">Lock duration</label>
+      <div class="lock-duration-inputs"><input id="lockTimerHours" type="number" min="0" max="168" value="1" aria-label="Hours"><span>hours</span><input id="lockTimerMinutes" type="number" min="0" max="59" value="0" aria-label="Minutes"><span>minutes</span></div>
+      <p class="unlock-error" id="lockTimerError" role="alert" hidden>Choose a duration of at least one minute.</p>
+      <button class="primary-btn full-btn" type="button" id="startTimerLock">Start timer lock</button>
+    </div>
+    <p class="lock-mode-status muted" id="lockModeStatus" aria-live="polite" hidden></p>
+  </div>
+</div>
 {% endblock %}
 
 

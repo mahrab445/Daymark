@@ -5,6 +5,8 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.WebResourceRequest;
@@ -19,6 +21,8 @@ public class MainActivity extends Activity {
     private static final String APP_HOST = "wickeddaymark.onrender.com";
     private WebView webView;
     private SharedPreferences preferences;
+    private final Handler lockHandler = new Handler(Looper.getMainLooper());
+    private final Runnable timerUnlock = () -> clearLock();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -79,9 +83,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (preferences != null && preferences.getBoolean("locked", false)) {
-            try { startLockTask(); } catch (IllegalStateException ignored) { }
-        }
+        restoreLockState();
     }
 
     @Override
@@ -92,7 +94,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (preferences != null && preferences.getBoolean("locked", false)) return;
+        if (isLockActive()) return;
         if (webView != null && webView.canGoBack()) {
             webView.goBack();
         } else {
@@ -100,24 +102,59 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean isLockActive() {
+        if (preferences == null || !preferences.getBoolean("locked", false)) return false;
+        long unlockAt = preferences.getLong("unlock_at_ms", 0L);
+        if ("timer".equals(preferences.getString("lock_mode", "free")) && unlockAt > 0L && System.currentTimeMillis() >= unlockAt) {
+            runOnUiThread(() -> clearLock());
+            return false;
+        }
+        return true;
+    }
+
+    private void restoreLockState() {
+        if (!isLockActive()) return;
+        long unlockAt = preferences.getLong("unlock_at_ms", 0L);
+        if ("timer".equals(preferences.getString("lock_mode", "free")) && unlockAt > 0L) {
+            lockHandler.removeCallbacks(timerUnlock);
+            lockHandler.postDelayed(timerUnlock, Math.max(0L, unlockAt - System.currentTimeMillis()));
+        }
+        try { startLockTask(); } catch (IllegalStateException ignored) { }
+    }
+
+    private void clearLock() {
+        lockHandler.removeCallbacks(timerUnlock);
+        if (preferences != null) preferences.edit().putBoolean("locked", false).putString("lock_mode", "free").remove("unlock_at_ms").apply();
+        try { stopLockTask(); } catch (IllegalStateException ignored) { }
+        if (webView != null) webView.evaluateJavascript("window.dispatchEvent(new Event('daymark-lock-state-changed'))", null);
+    }
+
     private final class KioskBridge {
         @JavascriptInterface
-        public boolean isLocked() { return preferences.getBoolean("locked", false); }
+        public boolean isLocked() { return isLockActive(); }
 
         @JavascriptInterface
-        public void lock() {
+        public String getLockMode() { return preferences.getString("lock_mode", "free"); }
+
+        @JavascriptInterface
+        public long getUnlockAt() { return preferences.getLong("unlock_at_ms", 0L); }
+
+        @JavascriptInterface
+        public void lock(String mode, long durationSeconds) {
             runOnUiThread(() -> {
-                preferences.edit().putBoolean("locked", true).apply();
+                if (!("free".equals(mode) || "timer".equals(mode) || "otp".equals(mode))) return;
+                long unlockAt = "timer".equals(mode) ? System.currentTimeMillis() + Math.max(60L, Math.min(durationSeconds, 604800L)) * 1000L : 0L;
+                preferences.edit().putBoolean("locked", true).putString("lock_mode", mode).putLong("unlock_at_ms", unlockAt).apply();
+                lockHandler.removeCallbacks(timerUnlock);
+                if (unlockAt > 0L) lockHandler.postDelayed(timerUnlock, unlockAt - System.currentTimeMillis());
                 try { startLockTask(); } catch (IllegalStateException ignored) { }
+                if (webView != null) webView.evaluateJavascript("window.dispatchEvent(new Event('daymark-lock-state-changed'))", null);
             });
         }
 
         @JavascriptInterface
         public void unlock() {
-            runOnUiThread(() -> {
-                preferences.edit().putBoolean("locked", false).apply();
-                try { stopLockTask(); } catch (IllegalStateException ignored) { }
-            });
+            runOnUiThread(() -> clearLock());
         }
     }
 }
