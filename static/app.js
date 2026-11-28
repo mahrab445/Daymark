@@ -331,6 +331,8 @@ function initializeAppLock() {
   const timerFields = document.getElementById("lockTimerFields");
   const timerError = document.getElementById("lockTimerError");
   const modeStatus = document.getElementById("lockModeStatus");
+  const lockCountdown = document.getElementById("lockCountdown");
+  const emergencyUnlockButton = document.getElementById("emergencyUnlock");
   const timerHours = document.getElementById("lockTimerHours");
   const timerMinutes = document.getElementById("lockTimerMinutes");
   let resendTimer = null;
@@ -495,13 +497,22 @@ function initializeAppLock() {
     const updateTimerStatus = () => {
       const remainingMs = Math.max(0, bridge.getUnlockAt() - Date.now());
       if (!bridge.isLocked() || remainingMs <= 0) { closeModePicker(); sync(); return; }
-      const totalMinutes = Math.ceil(remainingMs / 60000);
-      const hours = Math.floor(totalMinutes / 60);
-      const minutes = totalMinutes % 60;
-      modeStatus.textContent = `This app will unlock automatically in ${hours ? `${hours}h ` : ""}${minutes}m.`;
+      const totalSeconds = Math.ceil(remainingMs / 1000);
+      const days = Math.floor(totalSeconds / 86400);
+      const hours = Math.floor((totalSeconds % 86400) / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+      const clock = [hours, minutes, seconds].map(value => String(value).padStart(2, "0")).join(":");
+      lockCountdown.textContent = days ? `${days}d ${clock}` : clock;
+      lockCountdown.setAttribute("aria-label", `${days ? `${days} days, ` : ""}${hours} hours, ${minutes} minutes, ${seconds} seconds remaining`);
     };
     updateTimerStatus();
     lockStatusTimer = window.setInterval(updateTimerStatus, 1000);
+  };
+  emergencyUnlockButton.onclick = () => {
+    bridge.unlock();
+    closeModePicker();
+    window.setTimeout(sync, 120);
   };
 }
 

@@ -185,7 +185,11 @@
       <p class="unlock-error" id="lockTimerError" role="alert" hidden>Choose a duration of at least one minute.</p>
       <button class="primary-btn full-btn" type="button" id="startTimerLock">Start timer lock</button>
     </div>
-    <p class="lock-mode-status muted" id="lockModeStatus" aria-live="polite" hidden></p>
+    <div class="lock-mode-status" id="lockModeStatus" hidden>
+      <span class="eyebrow">TIME REMAINING</span>
+      <output class="lock-countdown" id="lockCountdown" aria-live="off">--:--:--</output>
+      <button class="emergency-unlock-btn" type="button" id="emergencyUnlock">Emergency unlock</button>
+    </div>
   </div>
 </div>
 {% endblock %}
