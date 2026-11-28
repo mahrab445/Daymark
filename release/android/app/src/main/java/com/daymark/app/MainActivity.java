@@ -11,15 +11,19 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.JavascriptInterface;
+import android.content.SharedPreferences;
 
 public class MainActivity extends Activity {
     private static final String APP_URL = "https://wickeddaymark.onrender.com/";
     private static final String APP_HOST = "wickeddaymark.onrender.com";
     private WebView webView;
+    private SharedPreferences preferences;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        preferences = getSharedPreferences("daymark_kiosk", MODE_PRIVATE);
         getWindow().setStatusBarColor(Color.rgb(16, 21, 17));
         getWindow().setNavigationBarColor(Color.rgb(16, 21, 17));
 
@@ -35,6 +39,8 @@ public class MainActivity extends Activity {
         settings.setLoadsImagesAutomatically(true);
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
+
+        webView.addJavascriptInterface(new KioskBridge(), "DaymarkAndroid");
 
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
@@ -71,6 +77,14 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (preferences != null && preferences.getBoolean("locked", false)) {
+            try { startLockTask(); } catch (IllegalStateException ignored) { }
+        }
+    }
+
+    @Override
     protected void onSaveInstanceState(Bundle outState) {
         webView.saveState(outState);
         super.onSaveInstanceState(outState);
@@ -78,10 +92,32 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (preferences != null && preferences.getBoolean("locked", false)) return;
         if (webView != null && webView.canGoBack()) {
             webView.goBack();
         } else {
             super.onBackPressed();
+        }
+    }
+
+    private final class KioskBridge {
+        @JavascriptInterface
+        public boolean isLocked() { return preferences.getBoolean("locked", false); }
+
+        @JavascriptInterface
+        public void lock() {
+            runOnUiThread(() -> {
+                preferences.edit().putBoolean("locked", true).apply();
+                try { startLockTask(); } catch (IllegalStateException ignored) { }
+            });
+        }
+
+        @JavascriptInterface
+        public void unlock() {
+            runOnUiThread(() -> {
+                preferences.edit().putBoolean("locked", false).apply();
+                try { stopLockTask(); } catch (IllegalStateException ignored) { }
+            });
         }
     }
 }

@@ -72,6 +72,7 @@ window.addEventListener("popstate", () => pageTransition(window.location.href, {
 
 let dhakaClockInterval = null;
 function initializeDashboard() {
+  initializeAppLock();
   const datePicker = document.getElementById("datePicker");
   if (datePicker) {
     datePicker.addEventListener("change", () => {
@@ -313,6 +314,28 @@ function initializeDashboard() {
     updateDhakaClock();
     dhakaClockInterval = window.setInterval(updateDhakaClock, 1000);
   }
+}
+
+function initializeAppLock() {
+  const button = document.querySelector(".app-lock-toggle");
+  const bridge = window.DaymarkAndroid;
+  if (!button || !bridge) return;
+  button.hidden = false;
+  const sync = () => {
+    const locked = bridge.isLocked();
+    button.setAttribute("aria-pressed", String(locked));
+    button.setAttribute("aria-label", locked ? "Unlock app" : "Lock app");
+    button.title = locked ? "Unlock app" : "Lock app";
+    button.innerHTML = locked
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0m-4 8v2"/></svg><span>Unlock</span>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg><span>Lock</span>';
+  };
+  sync();
+  button.onclick = () => {
+    if (bridge.isLocked()) bridge.unlock();
+    else bridge.lock();
+    window.setTimeout(sync, 120);
+  };
 }
 
 document.addEventListener("DOMContentLoaded", initializeDashboard);
