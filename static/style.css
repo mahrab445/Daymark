@@ -131,7 +131,12 @@
 .app-nav{display:flex;flex:1;flex-direction:column;align-items:stretch;gap:7px;width:100%}
 .app-nav-link,.sidebar-logout{position:relative;width:100%;min-height:46px;display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:0 11px;border:1px solid transparent;border-radius:11px;color:#b7c3b5;transition:background-color .15s,color .15s,border-color .15s}
 .app-lock-toggle[hidden]{display:none}
-button.app-nav-link{background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.app-lock-toggle{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border:1px solid #3b483d;border-radius:10px;background:#151c17;color:#d1ddcf;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s}
+.app-lock-toggle:hover,.app-lock-toggle[aria-pressed="true"]{background:#28352a;border-color:#78956d;color:#c4e1b8}
+.app-lock-toggle svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.welcome-copy{min-width:0;flex:1}
+.welcome-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.welcome-title-row h2{min-width:0;flex:1}
 .app-nav-link svg,.sidebar-logout svg{width:21px;height:21px;flex:none;stroke-width:1.9}
 .app-nav-link:hover,.sidebar-logout:hover{background:#222b24;color:#e7ece5}
 .app-nav-link.active{background:#28352a;border-color:#435644;color:#c4e1b8}
@@ -186,8 +191,6 @@ button.app-nav-link{background:transparent;color:inherit;font:inherit;text-align
   .app-nav{height:100%;flex-direction:row;justify-content:space-around;gap:2px}
   .app-nav-link,.sidebar-logout{flex:1;width:auto;min-width:0;height:48px;min-height:48px;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:0 1px;border:0;border-radius:8px;font-size:8px}
   .sidebar-logout{margin-top:0}
-  button.app-nav-link{background:transparent;color:inherit;font-family:inherit;cursor:pointer}
-  .app-lock-toggle[hidden]{display:none}
   .app-nav-link svg,.sidebar-logout svg{width:17px;height:17px}
   .app-nav-link span,.sidebar-logout span{position:static;display:block;width:auto;max-width:none;padding:0;border:0;background:transparent;box-shadow:none;color:inherit;font-size:8px;line-height:1.1;white-space:nowrap}
   .app-nav-link.active,.app-nav-link.active:hover{background:transparent;border-color:transparent;color:#a7cb99}
@@ -195,6 +198,9 @@ button.app-nav-link{background:transparent;color:inherit;font:inherit;text-align
   .app-nav-link,.sidebar-logout{-webkit-tap-highlight-color:transparent;outline:none}
   .app-nav-link:focus-visible,.sidebar-logout:focus-visible{outline:2px solid #a7cb99;outline-offset:2px}
   .app-nav-link:hover span,.app-nav-link:focus-visible span{display:block}
+  .welcome-title-row{gap:8px}
+  .app-lock-toggle{width:34px;height:34px;border-radius:9px}
+  .app-lock-toggle svg{width:18px;height:18px}
   .main-content{padding:12px 11px 8px}
   .profile-shell .profile-page{padding:18px 12px 24px}
   .profile-page-header h1{font-size:20px}

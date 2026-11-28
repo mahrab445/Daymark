@@ -24,7 +24,7 @@
     </header>
 
     <section class="welcome-row">
-      <div><p class="muted small-gap">A little progress adds up.</p><h2>Make today meaningful<span class="period">.</span></h2></div>
+      <div class="welcome-copy"><p class="muted small-gap">A little progress adds up.</p><div class="welcome-title-row"><h2>Make today meaningful<span class="period">.</span></h2>{% include "_app_lock_button.html" %}</div></div>
       <div class="date-control">
         <span class="calendar-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span>
         <input type="date" value="{{ selected_date }}" id="datePicker" aria-label="Choose date">
