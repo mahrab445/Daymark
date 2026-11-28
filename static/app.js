@@ -44,7 +44,7 @@ function initializeDashboard() {
     });
   }
 
-  document.querySelectorAll(".category-tab, .dashboard-brand").forEach(link => {
+  document.querySelectorAll(".category-tab, .dashboard-brand, .app-nav-link, .sidebar-logo").forEach(link => {
     link.addEventListener("click", event => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();

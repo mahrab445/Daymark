@@ -1,10 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Edit profile · Daymark{% endblock %}
 {% block content %}
-<main class="profile-page">
+<div class="app-shell profile-shell">
+  {% include "_app_sidebar.html" %}
+  <main class="profile-page">
   <header class="profile-page-header">
-    <a class="brand brand-logo-link" href="{{ url_for('dashboard') }}"><img class="brand-logo" src="{{ url_for('static', filename='Daymark.png') }}" alt=""><span class="brand-name">Daymark</span></a>
-    <a class="profile-back" href="{{ url_for('dashboard') }}">Back to dashboard</a>
+    <div class="dashboard-heading"><a class="dashboard-brand" href="{{ url_for('dashboard') }}" aria-label="Dashboard home"><img src="{{ url_for('static', filename='Daymark.png') }}" alt=""></a><div><span class="eyebrow">YOUR PERSONAL SPACE</span><h1>Profile settings</h1></div></div>
+    <a class="profile-link" href="{{ url_for('profile') }}"><span class="avatar">{{ current_user.username[:1]|upper }}{% if photo_url %}<img src="{{ photo_url }}" alt="" referrerpolicy="no-referrer">{% endif %}</span><span class="profile-text"><strong>{{ current_user.username }}</strong></span></a>
   </header>
 
   <section class="profile-card">
@@ -33,4 +35,5 @@
     </form>
   </section>
 </main>
+</div>
 {% endblock %}

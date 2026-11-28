@@ -197,12 +197,46 @@ def dashboard():
         completed=completed,
         pending=pending,
         percentage=percentage,
+        active_page="routine",
         can_add_tasks=selected_day >= today,
         can_edit_tasks=selected_day >= today,
         can_toggle_tasks=selected_day == today,
         current_user=current_user,
         photo_url=drive_photo_url(current_user),
         today=dhaka_today().isoformat()
+    )
+
+
+@app.route("/syllabus")
+@login_required
+def syllabus():
+    return render_section_page("syllabus", "My Syllabus")
+
+
+@app.route("/money")
+@login_required
+def money():
+    return render_section_page("money", "Amar taka")
+
+
+@app.route("/calendar")
+@login_required
+def calendar_page():
+    return render_section_page("calendar", "Calendar")
+
+
+def render_section_page(active_page, title):
+    current_user = users.find_one({"_id": ObjectId(session["user_id"])})
+    if not current_user:
+        session.clear()
+        return redirect(url_for("login"))
+    return render_template(
+        "section_page.html",
+        active_page=active_page,
+        page_title=title,
+        current_user=current_user,
+        photo_url=drive_photo_url(current_user),
+        current_now=dhaka_now(),
     )
 
 
@@ -236,11 +270,13 @@ def profile():
         current_user["username"] = username or current_user["username"]
         return render_template(
             "profile.html", current_user=current_user,
+        active_page="profile",
             photo_url=drive_photo_url(current_user), drive_photo_url_input=drive_link
         )
 
     return render_template(
         "profile.html", current_user=current_user,
+        active_page="profile",
         photo_url=drive_photo_url(current_user),
         drive_photo_url_input=(
             f"https://drive.google.com/file/d/{current_user['photo_drive_id']}/view?usp=sharing"

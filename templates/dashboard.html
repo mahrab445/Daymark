@@ -2,6 +2,7 @@
 {% block title %}Dashboard{% endblock %}
 {% block content %}
 <div class="app-shell">
+  {% include "_app_sidebar.html" %}
   <main class="main-content">
     <header class="topbar">
       <div class="dashboard-heading">
@@ -16,9 +17,8 @@
         <div class="profile profile-top">
           <a class="profile-link" href="{{ url_for('profile') }}" title="Edit profile">
             <div class="avatar">{{ session.username[:1]|upper }}{% if photo_url %}<img src="{{ photo_url }}" alt="" referrerpolicy="no-referrer">{% endif %}</div>
-            <div class="profile-text"><strong>{{ session.username }}</strong><small>Profile settings</small></div>
+            <div class="profile-text"><strong>{{ session.username }}</strong></div>
           </a>
-          <a class="logout" href="{{ url_for('logout') }}" title="Log out" aria-label="Log out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg></a>
         </div>
       </div>
     </header>
