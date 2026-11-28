@@ -39,18 +39,10 @@ function initializeDashboard() {
       if (datePicker.value) {
         const nextUrl = new URL(window.location.href);
         nextUrl.searchParams.set("date", datePicker.value);
-        pageTransition(nextUrl.toString());
+        window.location.assign(nextUrl.toString());
       }
     });
   }
-
-  document.querySelectorAll(".category-tab, .dashboard-brand, .app-nav-link, .sidebar-logo").forEach(link => {
-    link.addEventListener("click", event => {
-      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      pageTransition(link.href);
-    });
-  });
 
   document.querySelectorAll(".toggle-form").forEach(form => {
     form.addEventListener("submit", async event => {
@@ -285,5 +277,4 @@ function initializeDashboard() {
 }
 
 document.addEventListener("DOMContentLoaded", initializeDashboard);
-window.addEventListener("popstate", () => pageTransition(window.location.href, {}, false));
 
