@@ -6,17 +6,23 @@ const pageTransition = async (url, options = {}, push = true) => {
   }
 
   try {
-    const response = await fetch(url, {
-      ...options,
-      headers: { "X-Requested-With": "fetch", ...(options.headers || {}) },
-      credentials: "same-origin",
-    });
-    if (!response.ok || !response.url.startsWith(window.location.origin)) throw new Error("Page request failed");
-    const html = await response.text();
+    const cachedPage = (!options.method || options.method === "GET") && prefetchedPages.get(new URL(url, window.location.href).href);
+    const page = cachedPage
+      ? await cachedPage
+      : await fetch(url, {
+          ...options,
+          headers: { "X-Requested-With": "fetch", ...(options.headers || {}) },
+          credentials: "same-origin",
+        }).then(async response => {
+          if (!response.ok || !response.url.startsWith(window.location.origin)) throw new Error("Page request failed");
+          return { html: await response.text(), url: response.url };
+        });
+    if (!page) throw new Error("Page request failed");
+    const html = page.html;
     const nextDocument = new DOMParser().parseFromString(html, "text/html");
     const nextShell = nextDocument.querySelector(".app-shell");
     if (!nextShell) {
-      window.location.assign(response.url);
+      window.location.assign(page.url);
       return;
     }
 
@@ -24,12 +30,45 @@ const pageTransition = async (url, options = {}, push = true) => {
     document.querySelectorAll("#editModal, #deleteModal").forEach(element => element.remove());
     nextDocument.querySelectorAll("#editModal, #deleteModal").forEach(element => document.body.append(element));
     document.title = nextDocument.title;
-    if (push && response.url !== window.location.href) history.pushState({}, "", response.url);
+    if (push && page.url !== window.location.href) history.pushState({}, "", page.url);
     initializeDashboard();
   } catch {
     window.location.assign(url);
   }
 };
+
+// Keep the shared app shell in place while navigating between app pages. This
+// avoids a full document reload and makes page changes feel immediate.
+const prefetchedPages = new Map();
+const prefetchPage = url => {
+  const target = new URL(url, window.location.href);
+  if (target.origin !== window.location.origin || target.href === window.location.href || prefetchedPages.has(target.href)) return;
+  const request = fetch(target.href, {
+    headers: { "X-Requested-With": "fetch" },
+    credentials: "same-origin",
+  }).then(response => {
+    if (!response.ok || !response.url.startsWith(window.location.origin)) throw new Error("Prefetch failed");
+    return response.text().then(html => ({ html, url: response.url }));
+  }).catch(() => null);
+  prefetchedPages.set(target.href, request);
+};
+
+document.addEventListener("pointerover", event => {
+  const link = event.target.closest(".app-shell a[href]");
+  if (link && !link.target && !link.hasAttribute("download") && !link.classList.contains("sidebar-logout")) prefetchPage(link.href);
+});
+
+document.addEventListener("click", event => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = event.target.closest(".app-shell a[href]");
+  if (!link || link.target || link.hasAttribute("download")) return;
+  const target = new URL(link.href, window.location.href);
+  if (target.origin !== window.location.origin || target.href === window.location.href) return;
+  event.preventDefault();
+  pageTransition(target.href);
+});
+
+window.addEventListener("popstate", () => pageTransition(window.location.href, {}, false));
 
 let dhakaClockInterval = null;
 function initializeDashboard() {
