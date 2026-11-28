@@ -10,7 +10,7 @@
       </div>
       <div class="topbar-actions">
         <div class="top-date" aria-label="Current date and time in Dhaka">
-          <span>{{ selected_weekday }}, {{ selected_date[8:10] }}/{{ selected_date[5:7] }}/{{ selected_date[0:4] }}</span>
+          <span>{{ current_weekday }}, {{ current_date.strftime('%d/%m/%Y') }}</span>
           <time id="dhakaClock" aria-live="off">--:-- --</time>
         </div>
         <div class="profile profile-top">

@@ -135,7 +135,8 @@ def logout():
 @app.route("/dashboard")
 @login_required
 def dashboard():
-    today = dhaka_today()
+    current_now = dhaka_now()
+    today = current_now.date()
     today_string = today.isoformat()
     selected_date = request.args.get("date", today_string)
     try:
@@ -188,6 +189,8 @@ def dashboard():
         tasks=visible_tasks,
         selected_date=selected_date,
         selected_weekday=selected_day.strftime("%A"),
+        current_date=today,
+        current_weekday=current_now.strftime("%A"),
         selected_category=selected_category,
         category_counts=category_counts,
         total=total,
