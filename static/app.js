@@ -5,7 +5,6 @@ const pageTransition = async (url, options = {}, push = true) => {
     return;
   }
 
-  shell.classList.add("is-transitioning");
   try {
     const response = await fetch(url, {
       ...options,
@@ -21,14 +20,12 @@ const pageTransition = async (url, options = {}, push = true) => {
       return;
     }
 
-    nextShell.classList.add("is-transitioning");
     shell.replaceWith(nextShell);
     document.querySelectorAll("#editModal, #deleteModal").forEach(element => element.remove());
     nextDocument.querySelectorAll("#editModal, #deleteModal").forEach(element => document.body.append(element));
     document.title = nextDocument.title;
     if (push && response.url !== window.location.href) history.pushState({}, "", response.url);
     initializeDashboard();
-    requestAnimationFrame(() => nextShell.classList.remove("is-transitioning"));
   } catch {
     window.location.assign(url);
   }

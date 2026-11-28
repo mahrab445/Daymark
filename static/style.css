@@ -281,8 +281,6 @@
 .add-form select:focus{border-color:#a7cb99;box-shadow:0 0 0 3px #a7cb992b}
 @media(max-width:650px){.task-categories{gap:6px;margin-bottom:8px}.category-tab{padding:7px 9px;font-size:11px}.task-category-label{font-size:9px!important}}
 .delete-modal p{margin:0 0 20px;font-size:14px}
-.app-shell{transition:opacity .18s ease,transform .18s ease}
-.app-shell.is-transitioning{opacity:.92;pointer-events:none}
 .toggle-form .check-btn{transition:background-color .12s ease,border-color .12s ease,transform .12s ease}
 .toggle-form .check-btn:active{transform:scale(.92)}
 .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
