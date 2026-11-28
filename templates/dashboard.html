@@ -15,10 +15,10 @@
           <time id="dhakaClock" aria-live="off">--:-- --</time>
         </div>
         <div class="profile profile-top">
-          <a class="profile-link" href="{{ url_for('profile') }}" title="Edit profile">
+          <div class="profile-identity" aria-label="Signed in as {{ session.username }}">
             <div class="avatar">{{ session.username[:1]|upper }}{% if photo_url %}<img src="{{ photo_url }}" alt="" referrerpolicy="no-referrer">{% endif %}</div>
             <div class="profile-text"><strong>{{ session.username }}</strong></div>
-          </a>
+          </div>
         </div>
       </div>
     </header>

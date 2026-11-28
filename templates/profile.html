@@ -6,7 +6,7 @@
   <main class="profile-page">
   <header class="profile-page-header">
     <div class="dashboard-heading"><a class="dashboard-brand" href="{{ url_for('dashboard') }}" aria-label="Dashboard home"><img src="{{ url_for('static', filename='Daymark.png') }}" alt=""></a><div><span class="eyebrow">YOUR PERSONAL SPACE</span><h1>Profile settings</h1></div></div>
-    <a class="profile-link" href="{{ url_for('profile') }}"><span class="avatar">{{ current_user.username[:1]|upper }}{% if photo_url %}<img src="{{ photo_url }}" alt="" referrerpolicy="no-referrer">{% endif %}</span><span class="profile-text"><strong>{{ current_user.username }}</strong></span></a>
+    <div class="profile-identity"><span class="avatar">{{ current_user.username[:1]|upper }}{% if photo_url %}<img src="{{ photo_url }}" alt="" referrerpolicy="no-referrer">{% endif %}</span><span class="profile-text"><strong>{{ current_user.username }}</strong></span></div>
   </header>
 
   <section class="profile-card">

@@ -8,7 +8,7 @@
       <div class="dashboard-heading"><a class="dashboard-brand" href="{{ url_for('dashboard') }}" aria-label="Dashboard home"><img src="{{ url_for('static', filename='Daymark.png') }}" alt=""></a><div><span class="eyebrow">YOUR PERSONAL SPACE</span><h1>{{ page_title }}</h1></div></div>
       <div class="topbar-actions">
         <div class="top-date"><span>{{ current_now.strftime('%A, %d/%m/%Y') }}</span><time id="dhakaClock">--:-- --</time></div>
-        <a class="profile profile-top profile-link" href="{{ url_for('profile') }}" title="Profile settings"><span class="avatar">{{ current_user.username[:1]|upper }}{% if photo_url %}<img src="{{ photo_url }}" alt="" referrerpolicy="no-referrer">{% endif %}</span><span class="profile-text"><strong>{{ current_user.username }}</strong></span></a>
+        <div class="profile profile-top"><span class="profile-identity"><span class="avatar">{{ current_user.username[:1]|upper }}{% if photo_url %}<img src="{{ photo_url }}" alt="" referrerpolicy="no-referrer">{% endif %}</span><span class="profile-text"><strong>{{ current_user.username }}</strong></span></span></div>
       </div>
     </header>
     <section class="section-placeholder">
