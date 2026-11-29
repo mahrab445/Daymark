@@ -83,7 +83,7 @@ def carry_over_incomplete_tasks(user_id, today_string, current_now):
         latest_by_origin.setdefault(origin_id, task)
 
     for origin_id, source in latest_by_origin.items():
-        if source.get("completed") or origin_id in carried_today:
+        if source.get("completed") or source.get("carryover_dismissed") or origin_id in carried_today:
             continue
 
         due_date = source.get("carryover_due_date", source["task_date"])
@@ -757,8 +757,21 @@ def toggle_task(task_id):
 @app.route("/tasks/delete/<task_id>", methods=["POST"])
 @login_required
 def delete_task(task_id):
-    task = tasks.find_one({"_id": ObjectId(task_id), "user_id": ObjectId(session["user_id"])})
+    user_id = ObjectId(session["user_id"])
+    task = tasks.find_one({"_id": ObjectId(task_id), "user_id": user_id})
     if task and task.get("task_date", "") >= dhaka_today().isoformat():
+        if task.get("carryover_origin_id"):
+            origin_id = task["carryover_origin_id"]
+            tasks.update_many(
+                {
+                    "user_id": user_id,
+                    "$or": [
+                        {"_id": origin_id},
+                        {"carryover_origin_id": origin_id},
+                    ],
+                },
+                {"$set": {"carryover_dismissed": True}},
+            )
         tasks.delete_one({"_id": task["_id"]})
     elif task:
         flash("Past tasks are view-only and can't be changed.", "error")
