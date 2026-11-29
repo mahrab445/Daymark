@@ -355,6 +355,19 @@ def dashboard():
     for task in day_tasks:
         # Older tasks predate categories; keep them visible in the default group.
         task.setdefault("category", "Daily Routine")
+        task["display_description"] = task.get("description", "") or ""
+        if task.get("carryover_due_date"):
+            due_date = task["carryover_due_date"]
+            try:
+                due_label = datetime.strptime(due_date, "%Y-%m-%d").strftime("%d/%m/%Y")
+            except (TypeError, ValueError):
+                due_label = str(due_date)
+            task["display_due_date"] = due_label
+            due_suffix = f"\nDue on {due_label}"
+            if task["display_description"].endswith(due_suffix):
+                task["display_description"] = task["display_description"][:-len(due_suffix)].rstrip()
+            elif task["display_description"] == f"Due on {due_label}":
+                task["display_description"] = ""
         task_time = task.get("task_time", "")
         if task_time:
             try:

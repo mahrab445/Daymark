@@ -78,7 +78,8 @@
               <strong>{{ task.title }}</strong>
               <small class="task-category-label">{{ task.category }}</small>
               {% if task.get('task_time') %}<small class="task-time"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>{{ task.display_task_time }} Dhaka</small>{% endif %}
-              {% if task.description %}<small>{{ task.description }}</small>{% endif %}
+              {% if task.display_description %}<small>{{ task.display_description }}</small>{% endif %}
+              {% if task.display_due_date %}<small class="task-due-note">Due on {{ task.display_due_date }}</small>{% endif %}
             </div>
             {% if can_edit_tasks %}<div class="task-actions">
               <button class="icon-btn edit-btn" type="button" data-id="{{ task._id }}" data-title="{{ task.title|e }}" data-time="{{ task.get('task_time', '') }}" title="Edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.5-1 11-11a2.1 2.1 0 0 0-3-3l-11 11L4 20Z"/></svg></button>
