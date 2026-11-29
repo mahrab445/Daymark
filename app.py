@@ -58,6 +58,58 @@ def dhaka_today():
     return dhaka_now().date()
 
 
+def carry_over_incomplete_tasks(user_id, today_string, current_now):
+    """Copy each overdue, still-incomplete task into today without changing its source."""
+    past_tasks = list(tasks.find({
+        "user_id": user_id,
+        "task_date": {"$lt": today_string},
+    }).sort([("task_date", -1), ("created_at", -1)]))
+    if not past_tasks:
+        return
+
+    carried_today = {
+        task.get("carryover_origin_id")
+        for task in tasks.find(
+            {"user_id": user_id, "task_date": today_string, "carryover_origin_id": {"$exists": True}},
+            {"carryover_origin_id": 1},
+        )
+    }
+
+    # The newest task in a carryover chain represents its current state. This
+    # prevents both duplicate copies and resurrecting a task completed today.
+    latest_by_origin = {}
+    for task in past_tasks:
+        origin_id = task.get("carryover_origin_id", task["_id"])
+        latest_by_origin.setdefault(origin_id, task)
+
+    for origin_id, source in latest_by_origin.items():
+        if source.get("completed") or origin_id in carried_today:
+            continue
+
+        due_date = source.get("carryover_due_date", source["task_date"])
+        try:
+            due_label = datetime.strptime(due_date, "%Y-%m-%d").strftime("%d/%m/%Y")
+        except (TypeError, ValueError):
+            due_label = str(due_date)
+        description = (source.get("description") or "").strip()
+        due_note = f"Due on {due_label}"
+        if due_note not in description:
+            description = f"{description}\n{due_note}" if description else due_note
+
+        tasks.insert_one({
+            "user_id": user_id,
+            "title": source["title"],
+            "description": description,
+            "task_date": today_string,
+            "task_time": source.get("task_time", ""),
+            "category": source.get("category", "Daily Routine"),
+            "completed": False,
+            "created_at": current_now,
+            "carryover_origin_id": origin_id,
+            "carryover_due_date": due_date,
+        })
+
+
 def drive_file_id_from_link(link):
     """Accept a Google Drive share URL and return its file ID."""
     try:
@@ -293,6 +345,8 @@ def dashboard():
     if not current_user:
         session.clear()
         return redirect(url_for("login"))
+    if selected_date == today_string:
+        carry_over_incomplete_tasks(user_id, today_string, current_now)
     day_tasks = list(tasks.find({
         "user_id": user_id,
         "task_date": selected_date
